@@ -1,0 +1,246 @@
+---
+title: "IC10-2-2 Data Analysis Table: Research Questions with Case 31"
+subtitle: "Case 31: Employees Federal Credit Union"
+author: "Michelle Diaz"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    code-fold: false
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+## Overview {.unnumbered}
+
+This table links each research question and hypothesis for Case 31 (Employees Federal Credit Union) to its constructs, survey items, scales of measurement, and statistical tests. The data come from the cleaned Case 31 file prepared in IC10-2-1, and the code below lets me look at each row before choosing its test.
+
+## Setup {.unnumbered}
+
+Place the cleaned file from IC10-2-1, `Case 31 Data_efcu_1_MD_cleaned.sav`, in the same folder as this file.
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(haven)
+library(labelled)
+library(gt)
+library(psych)
+
+data <- read_sav("Case 31 Data_efcu_1_MD_cleaned.sav")
+
+# Att_Employee: average of Q3 to Q6
+# hq_area: residence group from Q38 (1 = yes, lives in the headquarters area; 2 = no)
+data <- data |>
+  mutate(
+    att_employee = rowMeans(pick(q3:q6), na.rm = TRUE),
+    att_employee = if_else(is.nan(att_employee), NA_real_, att_employee),
+    hq_area = factor(
+      as.numeric(q38), levels = c(1, 2),
+      labels = c("Lives in HQ area", "Lives elsewhere")
+    )
+  )
+
+dim(data)
+```
+
+## Research Questions and Hypotheses {.unnumbered}
+
+**R1:** Why do people join the Credit Union?
+
+**R2:** Why do members use other financial institutions when they need to borrow funds?
+
+**R3:** What are the members' attitudes and beliefs about the proficiencies of credit union employees?
+
+**R4:** Are there any perceived differences on (a) attitude towards employee proficiencies, (b) awareness of services, and (c) operational effectiveness between members who live in the area of the firm's headquarters and members who live elsewhere?
+
+**R5:** How well are the members aware of the services offered by the credit union?
+
+**R6:** What are the members' attitudes and beliefs about how effectively the credit union is operated?
+
+**H1:** Members' awareness of the regular share accounts will influence their opinions on how well the current financial services provided by the credit union meet their needs.
+
+**H2:** Members will not be different in their opinion on the CU's loan rate (Q8r) and the degree to which they agree that the CU's loan rate is lower than competitors (Q30).
+
+## Data Analysis Table {.unnumbered}
+
+| Hypothesis / RQ | Constructs and their role | Operationalization | Scale | Statistical test |
+|---|---|---|---|---|
+| R1 | Reasons to join the Credit Union (descriptive) | Q7 | Interval | Descriptive statistics, followed by one-group t-test |
+| R2 | Reasons members use other financial institutions to borrow funds (descriptive) | Q28<br>Q29 | Nominal (1 = yes, 2 = no)<br>Nominal | Descriptive statistics (frequencies and percentages) |
+| R3 | Attitudes towards employee proficiencies | Q3 to Q6 | Interval | Descriptive statistics and reliability/factor analysis, followed by one-group t-test |
+| R4a | Member residence (I.V.)<br>Attitudes towards employee proficiencies (D.V.) | Q38<br>Att_Employee | Nominal (1 = yes, 2 = no)<br>Interval | Descriptive statistics, followed by independent-groups t-test |
+| R4b | Member residence (I.V.)<br>Awareness of services (D.V.) | Q38<br>Q13r to Q26r | Nominal (1 = yes, 2 = no)<br>Ordinal | Two-way cross-tabulation, followed by chi-square |
+| R4c | Member residence (I.V.)<br>Attitude toward operational effectiveness (D.V.) | Q38<br>Q9r to Q10r, Q11 to Q12rc, Q31 to Q34, Q37r | Nominal (1 = yes, 2 = no)<br>Interval scale; nominal scale | Descriptive statistics, followed respectively by independent-groups t-test and chi-square independence test |
+| R5 | Awareness of services (descriptive) | Q13r to Q26r | Ordinal | Descriptive statistics (frequencies and percentages) |
+| R6 | Attitudes towards operational effectiveness | Q9r to Q10r<br>Q11 to Q12rc<br>Q31 to Q34<br>Q37r | Interval<br>Nominal<br>Interval<br>Interval | Descriptive statistics, followed by one-group t-test<br>Descriptive statistics, followed by chi-square goodness-of-fit test<br>Descriptive statistics and reliability/factor analysis, followed by one-group t-test<br>Descriptive statistics, followed by one-group t-test |
+| H1 | Members' awareness of the regular share account (I.V.)<br>The degree to which the current financial services meet the needs of the members (D.V.) | Q13r<br>Q33 | Ordinal<br>Interval | One-way ANOVA |
+| H2 | Member opinion on the CU's rate charge (Q8r)<br>Member agreement that the CU's loan rates are lower than competitors (Q30) | Q8r<br>Q30 | Interval<br>Interval | Paired-samples t-test |
+
+### Notes on the table
+
+- **R2:** the reasons for using other lenders are asked in Q28 and Q29 of the questionnaire. Neither question is in the cleaned data file (the data have Q27, then Q30), so I list them here for completeness, and the analysis would be descriptive only. [Confirm with the instructor how to treat R2.]
+- **R6:** the reliability check for Q30 to Q34 was weak (alpha 0.54), which is why I did not build an operational effectiveness index in IC10-2-1.
+- **H2:** Q8r is scored so that higher means higher rates charged, while on Q30 a higher score means more agreement that the rates are lower than competitors. The two point in opposite directions, so a difference between their means needs careful interpretation.
+
+## Run the Data
+
+Each section below lets me look at the data for one row before choosing its test.
+
+### R2: Why do members use other financial institutions?
+
+```{r}
+#| label: r2-check
+c("q28", "q29") %in% names(data)
+```
+
+### R3: Employee proficiency (Q3 to Q6)
+
+Reliability and factor analysis were completed in IC10-2-1 (alpha 0.87, loadings 0.72 to 0.92).
+
+```{r}
+#| label: r3
+data |>
+  select(q3:q6) |>
+  mutate(across(everything(), as.numeric)) |>
+  psych::describe()
+
+# One-group t-test against the scale midpoint (3 = Uncertain)
+t.test(data$att_employee, mu = 3)
+```
+
+### R4a: Residence and attitude toward employees
+
+```{r}
+#| label: r4a
+data |>
+  filter(!is.na(hq_area)) |>
+  group_by(hq_area) |>
+  summarise(
+    n = sum(!is.na(att_employee)),
+    mean = mean(att_employee, na.rm = TRUE),
+    sd = sd(att_employee, na.rm = TRUE)
+  )
+
+t.test(att_employee ~ hq_area, data = data)
+```
+
+### R4b: Residence and awareness of services
+
+One example (Q13r, regular share accounts). The same two steps apply to each of Q13r to Q26r.
+
+```{r}
+#| label: r4b
+r4b_table <- table(data$hq_area, as.numeric(data$q13r))
+r4b_table
+chisq.test(r4b_table)
+```
+
+### R4c: Residence and operational effectiveness
+
+```{r}
+#| label: r4c
+ops_items <- c("q10r", "q31", "q32", "q33", "q34", "q37r")
+
+map_dfr(ops_items, \(v) {
+  d <- data |>
+    mutate(y = as.numeric(.data[[v]])) |>
+    filter(!is.na(hq_area))
+  tt <- t.test(y ~ hq_area, data = d)
+  tibble(
+    item = v,
+    mean_hq = unname(tt$estimate[1]),
+    mean_elsewhere = unname(tt$estimate[2]),
+    t = unname(tt$statistic),
+    p = tt$p.value
+  )
+}) |>
+  mutate(across(where(is.numeric), \(x) round(x, 3))) |>
+  gt()
+```
+
+### R5: Awareness of services
+
+After the reversal, 1 = unaware, 2 = aware but have not used, and 3 = aware and have used.
+
+```{r}
+#| label: r5-frequencies
+data |>
+  select(matches("^q(1[3-9]|2[0-6])r$")) |>
+  mutate(across(everything(), as.numeric)) |>
+  pivot_longer(everything(), names_to = "service", values_to = "code") |>
+  count(service, code) |>
+  group_by(service) |>
+  mutate(percent = round(100 * n / sum(n), 1)) |>
+  ungroup() |>
+  gt()
+```
+
+### R6: Attitudes toward how the credit union is operated
+
+```{r}
+#| label: r6
+r6_items <- c("q10r", "q31", "q32", "q33", "q34", "q37r")
+midpoints <- c(q10r = 2.5, q31 = 3, q32 = 3, q33 = 3, q34 = 3, q37r = 3)
+
+map_dfr(r6_items, \(v) {
+  x <- as.numeric(data[[v]])
+  tt <- t.test(x, mu = midpoints[[v]])
+  tibble(
+    item = v,
+    n = sum(!is.na(x)),
+    mean = mean(x, na.rm = TRUE),
+    sd = sd(x, na.rm = TRUE),
+    midpoint = midpoints[[v]],
+    t = unname(tt$statistic),
+    p = tt$p.value
+  )
+}) |>
+  mutate(across(where(is.numeric), \(x) round(x, 3))) |>
+  gt()
+```
+
+### H1: Awareness of regular share accounts and the needs of members
+
+```{r}
+#| label: h1
+h1_data <- data |>
+  mutate(
+    awareness = factor(
+      as.numeric(q13r), levels = 1:3,
+      labels = c("Unaware", "Aware but not used", "Aware and used")
+    ),
+    q33n = as.numeric(q33)
+  )
+
+h1_data |>
+  group_by(awareness) |>
+  summarise(n = n(), mean_q33 = mean(q33n, na.rm = TRUE), sd_q33 = sd(q33n, na.rm = TRUE))
+
+summary(aov(q33n ~ awareness, data = h1_data))
+```
+
+### H2: Loan rate opinion (Q8r) and agreement that rates are lower (Q30)
+
+```{r}
+#| label: h2
+data |>
+  summarise(
+    mean_q8r = mean(as.numeric(q8r), na.rm = TRUE),
+    mean_q30 = mean(as.numeric(q30), na.rm = TRUE),
+    n_both = sum(!is.na(q8r) & !is.na(q30))
+  )
+
+t.test(as.numeric(data$q8r), as.numeric(data$q30), paired = TRUE)
+```
+
+## Appendix {.unnumbered}
+
+- [GitHub Pages report](https://michelleeediazzz.github.io/REPO-NAME/FILENAME.html)
+- [GitHub Repo for Case 31](https://github.com/MichelleeeDiazzz/REPO-NAME)
